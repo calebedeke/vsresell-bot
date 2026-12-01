@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VS. Resell: Website Assistant Demo</title>
+  <style>
+    :root { --ink: #111; --muted: #666; --line: #e5e5e5; --bg: #fafafa; --card: #fff; --hi: #c8102e; --ok: #1b7f3b; --med: #b26b00; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); line-height: 1.55; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+    header { background: var(--ink); color: #fff; padding: 56px 0 44px; }
+    header .tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .7; }
+    header h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; margin: 10px 0 14px; letter-spacing: -.5px; }
+    header p { max-width: 620px; opacity: .85; margin: 0; font-size: 17px; }
+    h2 { font-size: 22px; margin: 48px 0 6px; letter-spacing: -.2px; }
+    .sub { color: var(--muted); margin: 0 0 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; color: #333; font-size: 14.5px; }
+    .try { background: #fff; border: 2px dashed var(--ink); border-radius: 12px; padding: 16px 18px; margin-top: 18px; font-size: 15px; }
+    .try code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; font-size: 13.5px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14.5px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #f3f3f3; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #fff; white-space: nowrap; }
+    .high { background: var(--hi); } .med { background: var(--med); } .low { background: #777; }
+    .fix { color: var(--muted); font-size: 13.5px; display: block; margin-top: 4px; }
+    footer { color: var(--muted); font-size: 13px; padding: 48px 0 120px; }
+    @media (max-width: 600px) { th:nth-child(1), td:nth-child(1) { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="tag">Demo prepared for VS. Resell · St. Catharines</div>
+      <h1>A shop assistant that knows your stock, 24/7</h1>
+      <p>It answers the questions you get in DMs every day, checks your live inventory by brand and size,
+        and collects sell/trade and want-list requests while you're busy in store.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h2>What it does</h2>
+    <p class="sub">The assistant runs on your own store info and live product feed, so there's nothing for you to maintain.</p>
+    <div class="grid">
+      <div class="card"><h3>👟 Live stock checks</h3><p>"Got any Jordan 4s in an 11?" It searches your ~1,000 live listings and replies with sizes, prices and links.</p></div>
+      <div class="card"><h3>💵 Sell &amp; trade questions</h3><p>Explains how offers work, cash vs. store credit, and what brands you do and don't buy. It never quotes a payout.</p></div>
+      <div class="card"><h3>📋 Captures leads</h3><p>Collects sell/trade quote requests, ISO want-list requests and showroom bookings, along with name and contact.</p></div>
+      <div class="card"><h3>📍 Store FAQs</h3><p>Hours, parking, returns, shipping and authenticity, answered instantly so they don't land in your DMs.</p></div>
+    </div>
+    <div class="try">
+      <b>Try it:</b> click the chat button in the bottom-right corner and ask something like
+      <code>any carhartt jackets in L?</code>, <code>do you buy hellstar?</code> or
+      <code>I want to sell 3 pairs of dunks</code>.
+    </div>
+
+    <h2>Quick wins I found on vsresell.com</h2>
+    <p class="sub">These are free website fixes I noticed while building the demo. All were checked on the live site in November 2026.</p>
+    <table>
+      <thead><tr><th>Priority</th><th>Issue</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill high">High</span></td><td><b>Items show "Regular price $0.00" and a "Sale" label when they aren't on sale.</b> About 117 of the first 250 listings have a $0.00 compare-at price (e.g. the Off-White Caravaggio Hoodie).
+          <span class="fix">Fix: clear the compare-at price field in bulk with Shopify's bulk editor. About 15 minutes.</span></td></tr>
+        <tr><td><span class="pill high">High</span></td><td><b>Hours don't match.</b> The header says "OPEN 12-6 EVERYDAY", but the store section says "12-8 Fri/Sat".
+          <span class="fix">Fix: pick one, and make sure Google Maps shows the same hours.</span></td></tr>
+        <tr><td><span class="pill high">High</span></td><td><b>Tapping the phone number opens a Google search instead of calling.</b> This matters most for mobile shoppers.
+          <span class="fix">Fix: change the links to <code>tel:9054018440</code>.</span></td></tr>
+        <tr><td><span class="pill med">Medium</span></td><td><b>Typo in your Google search snippet.</b> The meta description reads "authentic sneakers,<b>treetwear</b>…", which is what people see on Google.
+          <span class="fix">Fix: Online Store → Preferences → Homepage meta description.</span></td></tr>
+        <tr><td><span class="pill med">Medium</span></td><td><b>"Product type" is blank on every listing checked (250/250).</b> That limits filtering on the site and weakens Google Shopping and SEO.
+          <span class="fix">Fix: bulk-set Sneakers / Hoodies / Tees / Jackets / Pants.</span></td></tr>
+        <tr><td><span class="pill med">Medium</span></td><td><b>The "FAQ" menu link goes to the About page</b>, and the sell form asks for photos but has no photo upload.
+          <span class="fix">Fix: a real FAQ page and a photo upload on the sell form. The chat assistant also covers both.</span></td></tr>
+        <tr><td><span class="pill med">Medium</span></td><td><b>The shipping policy is one sentence.</b> It has no rates, carriers, local delivery area or international details, which drives "how much is shipping?" DMs and abandoned carts.
+          <span class="fix">Fix: add rates, delivery times and the local delivery radius.</span></td></tr>
+        <tr><td><span class="pill med">Medium</span></td><td><b>The country selector lists dozens of countries, all priced in CAD.</b>
+          <span class="fix">Fix: limit it to the markets you ship to in Shopify Markets, or turn on local currencies.</span></td></tr>
+        <tr><td><span class="pill low">Low</span></td><td><b>Small typos:</b> "INQUIRES" on the About page, and the Sweaters collection URL is spelled <code>/sweaaters</code>.</td></tr>
+        <tr><td><span class="pill low">Low</span></td><td><b>No reviews on the site.</b> A Google-reviews widget or a reviews app adds trust for first-time online buyers.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Bigger opportunity: automatic want-list alerts</h2>
+    <p class="sub">Right now ISO requests go into a Google Form and someone has to check them by hand.</p>
+    <div class="card"><p>When a new item is listed on Shopify, the system checks it against every open ISO request
+      (brand, model and size) and sends the customer a text or email with the link, before it goes up on Instagram. Your
+      hottest leads get first dibs, and nobody has to remember who asked for what.</p></div>
+  </main>
+
+  <footer class="wrap">Demo built by Caleb Edeke. Not affiliated with VS. Resell. Store details and inventory come from vsresell.com's public pages.</footer>
+
+  <script src="/static/widget.js" data-api=""></script>
+</body>
+</html>

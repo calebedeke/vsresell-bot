@@ -1,0 +1,6 @@
+.venv
+.env
+chroma_db/
+leads.jsonl
+__pycache__/
+.DS_Store

@@ -1,0 +1,28 @@
+{
+  "brand_color": "#599b1c",
+  "brand_text_color": "#ffffff",
+  "user_bubble_color": "#284110",
+  "user_text_color": "#ffffff",
+  "bot_bubble_color": "#f3f3f3",
+  "bot_text_color": "#121212",
+  "background_color": "#ffffff",
+  "font": "system",
+  "font_size": 14,
+  "corner_radius": 12,
+  "panel_width": 360,
+  "position": "right",
+  "launcher_style": "circle",
+  "launcher_icon": "chat",
+  "launcher_label": "Chat with us",
+  "title": "VS. Resell AI Assistant",
+  "subtitle": "Stock checks, selling & trading, store info",
+  "greeting": "Hey, Welcome to VS Resell! What can I help you with today?",
+  "placeholder": "Ask a question…",
+  "chips": [
+    "Got Jordan 4s in a 10?",
+    "How does selling work?",
+    "Cash or store credit?",
+    "Hours & parking"
+  ],
+  "show_chips": true
+}

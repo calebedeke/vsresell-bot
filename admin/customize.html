@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chatbot Customizer</title>
+  <style>
+    :root { --ink: #111; --muted: #6b6b6b; --line: #e3e3e3; --bg: #f6f6f4; --card: #fff; --accent: #111; --ok: #1b7f3b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; }
+    .layout { display: grid; grid-template-columns: 400px 1fr; height: 100vh; }
+    .controls { overflow-y: auto; border-right: 1px solid var(--line); background: var(--card); }
+    .top { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding: 16px 20px; }
+    .top h1 { font-size: 17px; margin: 0 0 2px; }
+    .top p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: #fff; padding: 8px 12px; color: var(--ink); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    button:disabled { opacity: .45; cursor: default; }
+    .status { font-size: 12.5px; color: var(--muted); }
+    .status.dirty { color: #b26b00; } .status.saved { color: var(--ok); }
+    section { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 12px; }
+    .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .row label, .field label { font-size: 13px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; margin-bottom: 5px; }
+    .field label span { color: var(--muted); font-size: 12px; }
+    input[type=text], textarea, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+    textarea { resize: vertical; min-height: 64px; }
+    .color { display: flex; align-items: center; gap: 6px; }
+    .color input[type=color] { width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+    .color input[type=text] { width: 86px; font-family: ui-monospace, monospace; font-size: 12.5px; padding: 6px 8px; }
+    .range { display: flex; align-items: center; gap: 8px; }
+    .range output { width: 44px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+    .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg button { border: none; border-radius: 0; padding: 7px 12px; flex: 1; white-space: nowrap; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+    .preset { display: flex; align-items: center; gap: 8px; padding: 8px; text-align: left; font-size: 12.5px; }
+    .swatch { width: 18px; height: 18px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.15); }
+    .warn { font-size: 12px; color: #b26b00; margin: -4px 0 10px; display: none; }
+    .warn.show { display: block; }
+    .preview { position: relative; display: flex; flex-direction: column; }
+    .preview-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+    .preview-bar b { font-size: 13px; }
+    iframe { flex: 1; border: none; width: 100%; background: #e9e9e9; }
+    .embed { position: relative; }
+    .embed pre { background: #f3f3f1; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 11.5px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+    .embed button { position: absolute; top: 6px; right: 6px; padding: 4px 8px; font-size: 12px; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; height: auto; }
+      .preview { height: 680px; order: -1; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div class="controls">
+    <div class="top">
+      <h1>Chatbot customizer</h1>
+      <p>Changes show in the preview right away. Click Save to update the live widget.</p>
+      <div class="actions">
+        <button class="primary" id="save" disabled>Save</button>
+        <button id="revert" disabled>Undo changes</button>
+        <button id="defaults">Reset to default</button>
+        <a href="/" target="_blank" style="font-size:13px;color:inherit">Open demo page ↗</a>
+        <span class="status" id="status">Loading…</span>
+      </div>
+    </div>
+
+    <section>
+      <h2>Presets</h2>
+      <div class="presets" id="presets"></div>
+    </section>
+
+    <section>
+      <h2>Colours</h2>
+      <div class="row"><label>Brand (header, button)</label><div class="color" data-color="brand_color"></div></div>
+      <div class="row"><label>Text on brand</label><div class="color" data-color="brand_text_color"></div></div>
+      <div class="warn" id="warn-brand">Low contrast: header text may be hard to read.</div>
+      <div class="row"><label>Customer bubble</label><div class="color" data-color="user_bubble_color"></div></div>
+      <div class="row"><label>Customer text</label><div class="color" data-color="user_text_color"></div></div>
+      <div class="warn" id="warn-user">Low contrast: customer messages may be hard to read.</div>
+      <div class="row"><label>Bot bubble</label><div class="color" data-color="bot_bubble_color"></div></div>
+      <div class="row"><label>Bot text</label><div class="color" data-color="bot_text_color"></div></div>
+      <div class="warn" id="warn-bot">Low contrast: bot replies may be hard to read.</div>
+      <div class="row"><label>Chat background</label><div class="color" data-color="background_color"></div></div>
+    </section>
+
+    <section>
+      <h2>Text</h2>
+      <div class="field"><label>Title</label><input type="text" data-key="title" maxlength="40" /></div>
+      <div class="field"><label>Subtitle <span>(optional)</span></label><input type="text" data-key="subtitle" maxlength="60" /></div>
+      <div class="field"><label>Greeting message</label><textarea data-key="greeting" maxlength="300"></textarea></div>
+      <div class="field"><label>Input placeholder</label><input type="text" data-key="placeholder" maxlength="40" /></div>
+    </section>
+
+    <section>
+      <h2>Quick-reply buttons</h2>
+      <div class="row"><label>Show quick replies</label><input type="checkbox" data-key="show_chips" /></div>
+      <div class="field"><label>One per line <span>(max 6)</span></label><textarea data-key="chips" rows="5"></textarea></div>
+    </section>
+
+    <section>
+      <h2>Font &amp; shape</h2>
+      <div class="field"><label>Font</label>
+        <select data-key="font">
+          <option value="system">System default</option><option>Inter</option><option>Poppins</option>
+          <option>Space Grotesk</option><option>DM Sans</option><option>Georgia</option><option>Courier</option>
+        </select>
+      </div>
+      <div class="row"><label>Text size</label><div class="range"><input type="range" min="12" max="18" data-key="font_size" /><output></output></div></div>
+      <div class="row"><label>Corner roundness</label><div class="range"><input type="range" min="0" max="28" data-key="corner_radius" /><output></output></div></div>
+      <div class="row"><label>Window width</label><div class="range"><input type="range" min="300" max="460" step="10" data-key="panel_width" /><output></output></div></div>
+      <div class="row"><label>Side of screen</label><div class="seg" data-seg="position"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
+    </section>
+
+    <section>
+      <h2>Chat button</h2>
+      <div class="row"><label>Style</label><div class="seg" data-seg="launcher_style"><button data-v="circle">Circle</button><button data-v="square">Square</button><button data-v="pill">Pill</button></div></div>
+      <div class="row"><label>Icon</label><div class="seg" id="icon-mode"><button data-v="chat">Chat bubble</button><button data-v="text">Emoji / text</button></div></div>
+      <div class="field" id="icon-text"><label>Emoji or text <span>(1–2 characters)</span></label><input type="text" data-key="launcher_icon" maxlength="4" /></div>
+      <div class="field"><label>Label <span>(pill style only)</span></label><input type="text" data-key="launcher_label" maxlength="30" /></div>
+    </section>
+
+    <section>
+      <h2>Install code</h2>
+      <p class="status" style="margin:0 0 8px">Paste into Shopify: Themes → Edit code → theme.liquid, just above &lt;/body&gt;. Replace the address with your live server once it's deployed.</p>
+      <div class="embed"><pre id="embed"></pre><button id="copy">Copy</button></div>
+    </section>
+  </div>
+
+  <div class="preview">
+    <div class="preview-bar">
+      <b>Live preview</b>
+      <div class="seg" id="bg"><button data-v="light" class="on">Light site</button><button data-v="dark">Dark site</button></div>
+    </div>
+    <iframe id="frame" src="/static/preview.html" title="Widget preview"></iframe>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  "Streetwear": { brand_color: "#111111", brand_text_color: "#ffffff", user_bubble_color: "#111111", user_text_color: "#ffffff", bot_bubble_color: "#ffffff", bot_text_color: "#222222", background_color: "#f5f5f5" },
+  "Clean": { brand_color: "#ffffff", brand_text_color: "#111111", user_bubble_color: "#111111", user_text_color: "#ffffff", bot_bubble_color: "#f1f1f1", bot_text_color: "#111111", background_color: "#ffffff" },
+  "Hype red": { brand_color: "#c8102e", brand_text_color: "#ffffff", user_bubble_color: "#c8102e", user_text_color: "#ffffff", bot_bubble_color: "#ffffff", bot_text_color: "#1a1a1a", background_color: "#f6f3f3" },
+  "Midnight": { brand_color: "#0f172a", brand_text_color: "#ffffff", user_bubble_color: "#2563eb", user_text_color: "#ffffff", bot_bubble_color: "#ffffff", bot_text_color: "#0f172a", background_color: "#eef2f7" },
+  "Forest": { brand_color: "#1f5e3b", brand_text_color: "#ffffff", user_bubble_color: "#1f5e3b", user_text_color: "#ffffff", bot_bubble_color: "#ffffff", bot_text_color: "#1d2a22", background_color: "#f1f5f0" },
+  "Sand": { brand_color: "#8a6a4b", brand_text_color: "#ffffff", user_bubble_color: "#3b2f25", user_text_color: "#ffffff", bot_bubble_color: "#fffaf3", bot_text_color: "#3b2f25", background_color: "#f3ece2" },
+};
+
+let cfg = null, saved = null;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const frame = $("#frame");
+
+// ---- contrast check (WCAG) ----
+function lum(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+
+// ---- build colour controls ----
+$$("[data-color]").forEach(box => {
+  const key = box.dataset.color;
+  box.innerHTML = '<input type="color"><input type="text" maxlength="7" spellcheck="false">';
+  const [picker, hex] = box.querySelectorAll("input");
+  picker.oninput = () => { hex.value = picker.value; set(key, picker.value); };
+  hex.oninput = () => { if (/^#[0-9a-fA-F]{6}$/.test(hex.value)) { picker.value = hex.value; set(key, hex.value.toLowerCase()); } };
+});
+
+// ---- presets ----
+Object.entries(PRESETS).forEach(([name, p]) => {
+  const b = document.createElement("button");
+  b.className = "preset";
+  b.innerHTML = '<span class="swatch"></span><span></span>';
+  b.firstChild.style.background = p.brand_color;
+  b.lastChild.textContent = name;
+  b.onclick = () => { Object.assign(cfg, p); render(); };
+  $("#presets").appendChild(b);
+});
+
+// ---- generic inputs ----
+$$("[data-key]").forEach(inp => {
+  const key = inp.dataset.key;
+  const ev = inp.tagName === "SELECT" || inp.type === "checkbox" ? "change" : "input";
+  inp.addEventListener(ev, () => {
+    let v = inp.type === "checkbox" ? inp.checked : inp.value;
+    if (inp.type === "range") v = Number(v);
+    if (key === "chips") v = inp.value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 6);
+    set(key, v, inp);
+  });
+});
+$$("[data-seg]").forEach(seg => {
+  seg.querySelectorAll("button").forEach(b => b.onclick = () => { set(seg.dataset.seg, b.dataset.v); });
+});
+
+// Icon: "chat" means the built-in speech-bubble icon; anything else is an emoji/text icon.
+var lastTextIcon = "💬";
+$$("#icon-mode button").forEach(b => b.onclick = () => {
+  set("launcher_icon", b.dataset.v === "chat" ? "chat" : lastTextIcon);
+});
+
+function set(key, value, source) {
+  cfg[key] = value;
+  render(source);
+}
+
+// Push values into every control (except the one being typed in), update preview + status.
+function render(source) {
+  $$("[data-color]").forEach(box => {
+    const [picker, hex] = box.querySelectorAll("input");
+    picker.value = cfg[box.dataset.color];
+    if (document.activeElement !== hex) hex.value = cfg[box.dataset.color];
+  });
+  $$("[data-key]").forEach(inp => {
+    if (inp === source) return;
+    const v = cfg[inp.dataset.key];
+    if (inp.type === "checkbox") inp.checked = v;
+    else if (inp.dataset.key === "chips") inp.value = v.join("\n");
+    else inp.value = v;
+  });
+  $$(".range").forEach(r => { const i = r.querySelector("input"); r.querySelector("output").textContent = cfg[i.dataset.key] + "px"; });
+  $$("[data-seg]").forEach(seg => seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", cfg[seg.dataset.seg] === b.dataset.v)));
+  const chatMode = cfg.launcher_icon === "chat";
+  if (!chatMode && cfg.launcher_icon) lastTextIcon = cfg.launcher_icon;
+  $$("#icon-mode button").forEach(b => b.classList.toggle("on", (b.dataset.v === "chat") === chatMode));
+  $("#icon-text").style.display = chatMode ? "none" : "";
+
+  $("#warn-brand").classList.toggle("show", contrast(cfg.brand_color, cfg.brand_text_color) < 3);
+  $("#warn-user").classList.toggle("show", contrast(cfg.user_bubble_color, cfg.user_text_color) < 4.5);
+  $("#warn-bot").classList.toggle("show", contrast(cfg.bot_bubble_color, cfg.bot_text_color) < 4.5);
+
+  frame.contentWindow && frame.contentWindow.postMessage({ type: "wb-config", config: cfg }, location.origin);
+
+  const dirty = JSON.stringify(cfg) !== JSON.stringify(saved);
+  $("#save").disabled = !dirty;
+  $("#revert").disabled = !dirty;
+  const st = $("#status");
+  st.textContent = dirty ? "Unsaved changes" : "All changes saved";
+  st.className = "status " + (dirty ? "dirty" : "saved");
+
+  $("#embed").textContent = `<script src="${location.origin}/static/widget.js" data-api="${location.origin}"></` + "script>";
+}
+
+$("#save").onclick = async () => {
+  if (!cfg.title.trim() || !cfg.greeting.trim()) { alert("Title and greeting can't be empty."); return; }
+  $("#save").disabled = true;
+  const res = await fetch("/api/widget-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
+  if (res.ok) {
+    saved = structuredClone(cfg);
+    render();
+    // Tell any open demo/site tabs to pick up the new design immediately.
+    if ("BroadcastChannel" in window) new BroadcastChannel("wb-config").postMessage("saved");
+  }
+  else { const e = await res.json().catch(() => ({})); alert("Couldn't save: " + JSON.stringify(e.detail || e)); $("#save").disabled = false; }
+};
+$("#revert").onclick = () => { cfg = structuredClone(saved); render(); };
+$("#defaults").onclick = async () => { cfg = await (await fetch("/api/widget-config/defaults")).json(); render(); };
+$("#copy").onclick = () => { navigator.clipboard.writeText($("#embed").textContent); $("#copy").textContent = "Copied"; setTimeout(() => $("#copy").textContent = "Copy", 1500); };
+$$("#bg button").forEach(b => b.onclick = () => {
+  $$("#bg button").forEach(x => x.classList.toggle("on", x === b));
+  frame.contentWindow.postMessage({ type: "wb-bg", dark: b.dataset.v === "dark" }, location.origin);
+});
+window.addEventListener("beforeunload", e => { if (!$("#save").disabled) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  saved = await (await fetch("/api/widget-config")).json();
+  cfg = structuredClone(saved);
+  const go = () => render();
+  frame.addEventListener("load", go);
+  if (frame.contentDocument && frame.contentDocument.readyState === "complete") go();
+})();
+</script>
+</body>
+</html>
