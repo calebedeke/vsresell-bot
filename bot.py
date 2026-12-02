@@ -3,17 +3,19 @@
 - RAG over knowledge/ for store info, selling/trading and policies
 - search_inventory tool: live lookup of the store's Shopify catalogue
 - submit_request tool: captures sell/trade quotes, ISO (want list) requests and showroom
-  appointment requests into leads.jsonl
+  appointment requests into leads.jsonl, and emails the shop (see alerts.py)
 """
 
 import json
 import os
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import anthropic
 import chromadb
 
+import alerts
 import inventory
 
 BASE = Path(__file__).parent
@@ -125,10 +127,13 @@ class ResellBot:
             hits = inventory.search(args["query"], args["size"])
             return json.dumps(hits) if hits else "No in-stock matches."
         if name == "submit_request":
-            lead = {**args, "received_at": datetime.now().isoformat(timespec="seconds")}
+            # Shop's local time (the server itself runs on UTC).
+            now = datetime.now(ZoneInfo("America/Toronto"))
+            lead = {**args, "received_at": now.strftime("%Y-%m-%d %I:%M %p %Z")}
             with LEADS_FILE.open("a") as f:
                 f.write(json.dumps(lead) + "\n")
             print(f"[lead captured] {lead}")
+            alerts.send_lead_alert(lead)
             return "Request sent to the VS. Resell team."
         return f"Unknown tool {name}"
 

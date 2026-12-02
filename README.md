@@ -16,6 +16,10 @@ Every push to `main` redeploys automatically.
 - **Variables tab:** `ANTHROPIC_API_KEY`, `ADMIN_PASSWORD` (customizer login, username `admin`),
   `DATA_DIR=/var/data`, `ALLOWED_ORIGINS=https://vsresell.com,https://www.vsresell.com`.
 - **Volume:** attach one mounted at `/var/data` so leads and the saved design survive restarts.
+- **Lead alerts (email via Brevo's HTTPS API; Railway blocks SMTP on Hobby):** `BREVO_API_KEY`,
+  `ALERT_EMAIL_FROM` (a sender verified in Brevo), `ALERT_EMAIL_TO` (comma-separated).
+  Without them, alerts are skipped and leads are still saved.
+- **Leads page:** `/leads` (same admin login as the customizer) lists every lead, newest first.
 - **Settings → Networking → Generate Domain** for the public URL.
 - Each visitor is limited to 15 messages/minute and 150/day (`LIMITS` in `server.py`).
 

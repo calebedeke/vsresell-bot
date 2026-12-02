@@ -5,6 +5,7 @@ Open: http://localhost:8001            (demo page)
       http://localhost:8001/customize  (change the chatbot's look)
 """
 
+import html
 import json
 import os
 import secrets
@@ -16,7 +17,7 @@ from typing import Literal
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -26,7 +27,8 @@ load_dotenv(BASE / ".env")
 
 import anthropic  # noqa: E402  (import after .env is loaded)
 
-from bot import DATA_DIR, ResellBot  # noqa: E402
+from alerts import LABELS as LEAD_LABELS  # noqa: E402
+from bot import DATA_DIR, LEADS_FILE, ResellBot  # noqa: E402
 
 app = FastAPI()
 bot = ResellBot()
@@ -208,6 +210,33 @@ def save_widget_config(cfg: WidgetConfig) -> dict:
 @app.get("/")
 def home() -> FileResponse:
     return FileResponse(BASE / "static" / "index.html")
+
+
+@app.get("/leads", dependencies=[Depends(require_admin)])
+def leads_page() -> HTMLResponse:
+    """Every captured lead, newest first. Backup for the email alerts."""
+    leads = []
+    if LEADS_FILE.exists():
+        for line in LEADS_FILE.read_text().splitlines():
+            try:
+                leads.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass
+    e = html.escape
+    rows = "".join(
+        f"<tr><td>{e(str(l.get('received_at', '')))}</td><td>{e(LEAD_LABELS.get(l.get('request_type', ''), str(l.get('request_type', ''))))}</td>"
+        f"<td>{e(str(l.get('name', '')))}</td><td>{e(str(l.get('contact', '')))}</td><td>{e(str(l.get('details', '')))}</td></tr>"
+        for l in reversed(leads)
+    ) or '<tr><td colspan="5">No leads yet.</td></tr>'
+    return HTMLResponse(
+        "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+        "<title>Leads</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#121212}"
+        "table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;"
+        "vertical-align:top;white-space:pre-wrap}th{background:#f3f3f3}</style>"
+        f"<h1>Leads ({len(leads)})</h1><table><tr><th>Received</th><th>Type</th><th>Name</th><th>Contact</th>"
+        f"<th>Details</th></tr>{rows}</table>",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/customize", dependencies=[Depends(require_admin)])
