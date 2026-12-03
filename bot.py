@@ -8,6 +8,7 @@
 
 import json
 import os
+import threading
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -23,6 +24,7 @@ BASE = Path(__file__).parent
 DATA_DIR = Path(os.environ.get("DATA_DIR", BASE))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 LEADS_FILE = DATA_DIR / "leads.jsonl"
+LEADS_LOCK = threading.Lock()  # the /leads page can delete while a chat is adding a lead
 MODEL = "claude-opus-5-5"
 TOP_K = 4
 
@@ -130,7 +132,7 @@ class ResellBot:
             # Shop's local time (the server itself runs on UTC).
             now = datetime.now(ZoneInfo("America/Toronto"))
             lead = {**args, "received_at": now.strftime("%Y-%m-%d %I:%M %p %Z")}
-            with LEADS_FILE.open("a") as f:
+            with LEADS_LOCK, LEADS_FILE.open("a") as f:
                 f.write(json.dumps(lead) + "\n")
             print(f"[lead captured] {lead}")
             alerts.send_lead_alert(lead)

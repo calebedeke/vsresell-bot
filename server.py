@@ -5,6 +5,7 @@ Open: http://localhost:8001            (demo page)
       http://localhost:8001/customize  (change the chatbot's look)
 """
 
+import hashlib
 import html
 import json
 import os
@@ -13,11 +14,12 @@ import time
 from collections import OrderedDict, defaultdict, deque
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qs
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -28,7 +30,7 @@ load_dotenv(BASE / ".env")
 import anthropic  # noqa: E402  (import after .env is loaded)
 
 from alerts import LABELS as LEAD_LABELS  # noqa: E402
-from bot import DATA_DIR, LEADS_FILE, ResellBot  # noqa: E402
+from bot import DATA_DIR, LEADS_FILE, LEADS_LOCK, ResellBot  # noqa: E402
 
 app = FastAPI()
 bot = ResellBot()
@@ -212,31 +214,59 @@ def home() -> FileResponse:
     return FileResponse(BASE / "static" / "index.html")
 
 
+def read_lead_lines() -> list[str]:
+    return LEADS_FILE.read_text().splitlines() if LEADS_FILE.exists() else []
+
+
+def lead_id(line: str) -> str:
+    """Stable id for one saved lead, so a delete can't hit the wrong row if new leads arrived."""
+    return hashlib.sha256(line.encode()).hexdigest()[:16]
+
+
 @app.get("/leads", dependencies=[Depends(require_admin)])
 def leads_page() -> HTMLResponse:
     """Every captured lead, newest first. Backup for the email alerts."""
     leads = []
-    if LEADS_FILE.exists():
-        for line in LEADS_FILE.read_text().splitlines():
-            try:
-                leads.append(json.loads(line))
-            except json.JSONDecodeError:
-                pass
+    for line in read_lead_lines():
+        try:
+            leads.append((lead_id(line), json.loads(line)))
+        except json.JSONDecodeError:
+            pass
     e = html.escape
     rows = "".join(
         f"<tr><td>{e(str(l.get('received_at', '')))}</td><td>{e(LEAD_LABELS.get(l.get('request_type', ''), str(l.get('request_type', ''))))}</td>"
-        f"<td>{e(str(l.get('name', '')))}</td><td>{e(str(l.get('contact', '')))}</td><td>{e(str(l.get('details', '')))}</td></tr>"
-        for l in reversed(leads)
-    ) or '<tr><td colspan="5">No leads yet.</td></tr>'
+        f"<td>{e(str(l.get('name', '')))}</td><td>{e(str(l.get('contact', '')))}</td><td>{e(str(l.get('details', '')))}</td>"
+        f"<td><form method=post action=/leads/delete onsubmit=\"return confirm('Delete this lead? This can\\'t be undone.')\">"
+        f"<input type=hidden name=id value={lid}><button>Delete</button></form></td></tr>"
+        for lid, l in reversed(leads)
+    ) or '<tr><td colspan="6">No leads yet.</td></tr>'
     return HTMLResponse(
         "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
         "<title>Leads</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#121212}"
         "table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;"
         "vertical-align:top;white-space:pre-wrap}th{background:#f3f3f3}</style>"
         f"<h1>Leads ({len(leads)})</h1><table><tr><th>Received</th><th>Type</th><th>Name</th><th>Contact</th>"
-        f"<th>Details</th></tr>{rows}</table>",
+        f"<th>Details</th><th></th></tr>{rows}</table>",
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.post("/leads/delete", dependencies=[Depends(require_admin)])
+async def delete_lead(request: Request) -> RedirectResponse:
+    # Only accept the button on our own /leads page (stops other sites from posting here
+    # with the browser's saved login).
+    origin = request.headers.get("origin")
+    if origin and origin.split("://", 1)[-1] != request.headers.get("host"):
+        raise HTTPException(403, "Delete must come from the leads page")
+    target = parse_qs((await request.body()).decode()).get("id", [""])[0]
+    with LEADS_LOCK:
+        lines = read_lead_lines()
+        kept = [l for l in lines if lead_id(l) != target]
+        if len(kept) != len(lines):
+            tmp = LEADS_FILE.with_suffix(".tmp")
+            tmp.write_text("".join(l + "\n" for l in kept))
+            tmp.replace(LEADS_FILE)
+    return RedirectResponse("/leads", status_code=303)
 
 
 @app.get("/customize", dependencies=[Depends(require_admin)])
